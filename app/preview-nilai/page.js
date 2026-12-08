@@ -43,17 +43,20 @@ const safeOrder = async (colName) => {
     return await getDocs(collection(db, colName));
   }
 };
-/** cek apakah doc mapel berlaku untuk kelas X */
+const normalizeClassName = (name) => String(name ?? "").trim().replace(/\s+/g, " ");
+
 function appliesToClass(docData, kelas) {
-  const k = docData?.kelas;
-  if (!kelas || !k) return false;
-  if (Array.isArray(k)) return k.includes(kelas);
-  // string: bisa "10A1" atau "12B1-12B2" atau "10A1,10A2"
-  const tokens = String(k)
-    .split(/[^A-Za-z0-9]+/g)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return tokens.includes(String(kelas).trim());
+  const target = normalizeClassName(kelas);
+  const assigned = docData?.kelas;
+  if (!target || !assigned) return false;
+  if (Array.isArray(assigned)) {
+    return assigned.some((name) => normalizeClassName(name) === target);
+  }
+
+  const raw = normalizeClassName(assigned);
+  return raw === target || raw
+    .split(/[^A-Za-z0-9\s]+/)
+    .some((name) => normalizeClassName(name) === target);
 }
 
 // --- Firestore-safe key (UPPERCASE, "/" -> "_") ---
@@ -538,8 +541,9 @@ return { rowsUmum, rowsPondok };
                         colSpan={3}
                         className="px-3 py-6 text-center text-slate-500"
                       >
-                        Kelas ini belum punya mapel umum pada koleksi{" "}
-                        <b>mapel_umum</b>.
+                        {selectedKelas === "__ALL__"
+                          ? "Tidak ada mapel umum dengan nilai belum lengkap."
+                          : `Belum ada mapel umum untuk kelas ${selectedKelas || "yang dipilih"}.`}
                       </td>
                     </tr>
                   ) : (
@@ -607,8 +611,9 @@ return { rowsUmum, rowsPondok };
                         colSpan={3}
                         className="px-3 py-6 text-center text-slate-500"
                       >
-                        Kelas ini belum punya mapel pondok pada koleksi{" "}
-                        <b>mapel_pondok</b>.
+                        {selectedKelas === "__ALL__"
+                          ? "Tidak ada mapel pondok dengan nilai belum lengkap."
+                          : `Belum ada mapel pondok untuk kelas ${selectedKelas || "yang dipilih"}.`}
                       </td>
                     </tr>
                   ) : (
